@@ -146,6 +146,9 @@ function dentall_core_register_home_trust_meta() {
 			)
 		)
 	);
+	register_post_meta( 'page', DENTALL_CORE_HOME_OFFER_META, array_merge( $common_args, array(
+		'type' => 'object', 'sanitize_callback' => 'dentall_core_clean_home_offer',
+	) ) );
 }
 add_action( 'init', 'dentall_core_register_home_trust_meta', 20 );
 
@@ -214,6 +217,7 @@ function dentall_core_add_home_trust_meta_box( $post ) {
 		'normal',
 		'default'
 	);
+	add_meta_box( 'dentall-home-offer', __( '首页优惠活动', 'dentall-core' ), 'dentall_core_render_home_offer_editor', 'page', 'normal' );
 }
 add_action( 'add_meta_boxes_page', 'dentall_core_add_home_trust_meta_box' );
 
