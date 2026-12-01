@@ -4,6 +4,11 @@
 	gap: 0.375rem;
 }
 
+/* Storefront 窄屏页头层级为 999；活动展开时保持关闭按钮可点，导航子菜单展开时仍优先。 */
+body:not(:has(.main-navigation .menu-item-has-children:is(:hover, :focus-within, .focus))) .dentall-floating-contact:has(.dentall-home-offer[open]) {
+	z-index: 1000;
+}
+
 @media (max-width: 47.999rem) {
 	.dentall-floating-contact__links {
 		display: none;
