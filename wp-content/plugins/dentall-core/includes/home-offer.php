@@ -8,12 +8,12 @@ const DENTALL_CORE_HOME_OFFER_META = '_dentall_home_offer';
 function dentall_core_clean_home_offer( $raw ) {
 	$raw = is_array( $raw ) ? $raw : array();
 	$offer = array( 'enabled' => in_array( $raw['enabled'] ?? false, array( true, 1, '1' ), true ) );
-	foreach ( array( 'title', 'body', 'button_label', 'button_url', 'cart_note' ) as $key ) {
+	foreach ( array( 'title', 'body', 'button_label', 'cart_note' ) as $key ) {
 		$value = isset( $raw[ $key ] ) && is_string( $raw[ $key ] ) ? $raw[ $key ] : '';
 		$offer[ $key ] = 'body' === $key ? sanitize_textarea_field( $value ) : sanitize_text_field( $value );
 	}
 	// 仅允许以单个斜杠开头的站内路径，可随环境切换域名。
-	$url = $offer['button_url'];
+	$url = isset( $raw['button_url'] ) && is_string( $raw['button_url'] ) ? trim( $raw['button_url'] ) : '';
 	$offer['button_url'] = str_starts_with( $url, '/' ) && ! str_starts_with( $url, '//' ) && ! str_contains( $url, '\\' )
 		? esc_url_raw( $url ) : '';
 	return $offer;
