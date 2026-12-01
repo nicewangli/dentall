@@ -16,7 +16,7 @@
 	list-style: none;
 }
 
-.dentall-floating-contact__links a {
+.dentall-floating-contact__control {
 	--dentall-contact-color: var(--dentall-green-800);
 	position: relative;
 	display: flex;
@@ -42,17 +42,17 @@
 	--dentall-contact-color: #b45309;
 }
 
-.dentall-floating-contact__links a:hover {
+.dentall-floating-contact__control:hover {
 	background: var(--dentall-color-surface-sky);
 	color: var(--dentall-contact-color);
 }
 
-.dentall-floating-contact__links a:focus-visible {
+.dentall-floating-contact__control:focus-visible {
 	outline: 3px solid var(--dentall-color-focus-on-light);
 	outline-offset: 2px;
 }
 
-.dentall-floating-contact__links svg {
+.dentall-floating-contact__control svg {
 	inline-size: 1.5rem;
 	block-size: 1.5rem;
 	fill: currentColor;

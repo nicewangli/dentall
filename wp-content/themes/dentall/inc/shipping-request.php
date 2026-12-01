@@ -5,6 +5,12 @@
 
 defined( 'ABSPATH' ) || exit;
 
+/** 购物车和申请表共用同一条活动说明，金额仍由报价流程计算。 */
+function dentall_get_quote_offer_note() {
+	$offer = function_exists( 'dentall_core_get_home_offer' ) ? dentall_core_get_home_offer() : array();
+	return $offer['cart_note'] ?? '';
+}
+
 /**
  * 动态短代码不在Page正文中登记，仅为申请视图提前加载插件原生样式。
  *
@@ -80,6 +86,10 @@ function dentall_render_shipping_request( $content ) {
 			. '<aside class="dentall-shipping-request__summary" aria-labelledby="dentall-shipping-request-summary-title">'
 			. '<h3 id="dentall-shipping-request-summary-title">' . esc_html__( 'Your cart for this request', 'dentall' ) . '</h3>'
 			. $summary . '</aside>';
+		$offer_note = dentall_get_quote_offer_note();
+		if ( '' !== $offer_note ) {
+			$output .= '<p class="dentall-quote-offer-note">' . str_replace( array( '[', ']' ), array( '&#91;', '&#93;' ), esc_html( $offer_note ) ) . '</p>';
+		}
 		$privacy_url = get_privacy_policy_url();
 		if ( $privacy_url ) {
 			$output .= '<p><a href="' . esc_url( $privacy_url ) . '">'

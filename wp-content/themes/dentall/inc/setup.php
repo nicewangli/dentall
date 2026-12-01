@@ -210,7 +210,7 @@ function dentall_enqueue_cart_assets() {
 	wp_enqueue_script(
 		'dentall-shipping-quote',
 		get_stylesheet_directory_uri() . '/assets/js/shipping-quote.js',
-		array( 'wc-blocks-checkout', 'wp-i18n' ),
+		array( 'wc-blocks-checkout', 'wp-i18n', 'wp-element', 'wp-plugins' ),
 		$theme->get( 'Version' ),
 		true
 	);
@@ -220,6 +220,7 @@ function dentall_enqueue_cart_assets() {
 		'dentallShippingQuote',
 		array(
 			'requestUrl' => add_query_arg( 'shipping-request', '1', wc_get_cart_url() ),
+			'offerNote'  => dentall_get_quote_offer_note(),
 		)
 	);
 }

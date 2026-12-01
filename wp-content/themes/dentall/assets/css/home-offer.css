@@ -1,0 +1,89 @@
+/* 此文件仅随已启用的首页活动加载；手机单独显示 Offers。 */
+.dentall-floating-contact {
+	display: grid;
+	gap: 0.375rem;
+}
+
+@media (max-width: 47.999rem) {
+	.dentall-floating-contact__links {
+		display: none;
+	}
+}
+
+.dentall-home-offer {
+	position: relative;
+}
+
+.dentall-home-offer__trigger {
+	--dentall-contact-color: var(--dentall-color-partner);
+	cursor: pointer;
+	list-style: none;
+}
+
+.dentall-home-offer__trigger::-webkit-details-marker {
+	display: none;
+}
+
+.dentall-home-offer__card {
+	position: absolute;
+	inset-inline-end: calc(100% + var(--dentall-space-8));
+	inset-block-start: 50%;
+	box-sizing: border-box;
+	inline-size: min(22rem, calc(100vw - 5.5rem));
+	max-block-size: calc(100dvh - 10rem);
+	overflow: auto;
+	overscroll-behavior: contain;
+	overflow-wrap: anywhere;
+	padding: var(--dentall-space-24);
+	border: 1px solid var(--dentall-color-border-subtle);
+	border-block-start: 3px solid var(--dentall-color-partner);
+	border-radius: var(--dentall-radius-lg);
+	background: var(--dentall-color-surface);
+	color: var(--dentall-color-text);
+	box-shadow: 0 0.75rem 2rem rgb(4 31 71 / 16%);
+	transform: translateY(-50%);
+	transform-origin: calc(100% + 2.25rem) center;
+}
+
+.dentall-home-offer__card h2 {
+	margin: 0;
+	padding-inline-end: var(--dentall-space-24);
+	font-size: var(--dentall-font-size-xl);
+	font-weight: var(--dentall-font-weight-bold);
+	line-height: var(--dentall-line-height-heading);
+}
+
+.dentall-home-offer__card p {
+	margin: var(--dentall-space-12) 0 0;
+	font-size: var(--dentall-font-size-base);
+	white-space: pre-line;
+}
+
+.dentall-home-offer__card .button {
+	max-inline-size: 100%;
+	margin-block-start: var(--dentall-space-16);
+	border-radius: var(--dentall-radius-md);
+	background: var(--dentall-color-action);
+	color: var(--dentall-white);
+	white-space: normal;
+}
+
+.dentall-home-offer__close {
+	position: absolute;
+	inset-block-start: var(--dentall-space-4);
+	inset-inline-end: var(--dentall-space-4);
+	width: 2.75rem;
+	height: 2.75rem;
+	padding: 0;
+	border: 0;
+	border-radius: var(--dentall-radius-sm);
+	background: transparent;
+	color: var(--dentall-color-text-muted);
+	font-size: var(--dentall-font-size-xl);
+	line-height: 1;
+}
+
+.dentall-home-offer__close:hover {
+	background: var(--dentall-color-surface-sky);
+	color: var(--dentall-color-heading);
+}
