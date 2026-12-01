@@ -357,7 +357,7 @@ function dentall_core_order_contains_shipping_products( $order ) {
 }
 
 /**
- * 判断订单是否已包含人工确认后的原生Shipping明细。
+ * 检查资费数据；人工报价可以确认零运费，实际签发仍由报价生命周期校验。
  *
  * @param WC_Order|null $order 订单。
  * @return bool
@@ -367,21 +367,45 @@ function dentall_core_order_has_quoted_shipping( $order ) {
 		return false;
 	}
 
-	$has_positive_line = false;
-
+	$shipping_total = $order->get_shipping_total( 'edit' );
+	$shipping_tax   = $order->get_shipping_tax( 'edit' );
+	$amounts        = array( $shipping_total, $shipping_tax );
+	$has_charge     = false;
 	foreach ( $order->get_items( 'shipping' ) as $shipping_item ) {
-		$total = is_callable( array( $shipping_item, 'get_total' ) ) ? (float) $shipping_item->get_total( 'edit' ) : 0.0;
-
-		if ( $total < 0 ) {
+		if ( ! $shipping_item instanceof WC_Order_Item_Shipping ) {
 			return false;
 		}
-
-		if ( $total > 0 ) {
-			$has_positive_line = true;
+		$total     = $shipping_item->get_total( 'edit' );
+		$tax       = $shipping_item->get_total_tax( 'edit' );
+		$amounts[] = $total;
+		$amounts[] = $tax;
+		$has_charge = $has_charge || (float) $total > 0;
+		if ( 0.0 === (float) $total && (float) $tax > 0 ) {
+			return false;
+		}
+		if ( 0.0 === (float) $shipping_total ) {
+			foreach ( $shipping_item->get_taxes( 'edit' )['total'] ?? array() as $rate_tax ) {
+				if ( '' !== $rate_tax && ( ! is_numeric( $rate_tax ) || 0.0 !== (float) $rate_tax ) ) {
+					return false;
+				}
+			}
 		}
 	}
-
-	return $has_positive_line && (float) $order->get_shipping_total( 'edit' ) > 0;
+	foreach ( $amounts as $amount ) {
+		if ( ! is_numeric( $amount ) || ! is_finite( (float) $amount ) || (float) $amount < 0 ) {
+			return false;
+		}
+	}
+	if ( $has_charge || (float) $shipping_total > 0 ) {
+		return $has_charge && (float) $shipping_total > 0;
+	}
+	foreach ( $order->get_items( 'tax' ) as $tax_item ) {
+		$rate_tax = $tax_item->get_shipping_tax_total( 'edit' );
+		if ( '' !== $rate_tax && ( ! is_numeric( $rate_tax ) || 0.0 !== (float) $rate_tax ) ) {
+			return false;
+		}
+	}
+	return 0.0 === (float) $shipping_tax && dentall_core_is_shipping_quote_candidate( $order );
 }
 
 /**
@@ -655,7 +679,7 @@ function dentall_core_lock_quoted_order_shipping_address( $dispatch_result, $req
 add_filter( 'rest_dispatch_request', 'dentall_core_lock_quoted_order_shipping_address', 10, 4 );
 
 /**
- * 阻止经典order-pay为缺少Shipping明细的实体订单收款。
+ * 校验经典 order-pay 的配送金额与地址；签发状态由独立的生命周期守卫校验。
  *
  * @param WC_Order $order 待付款订单。
  * @return void
@@ -670,7 +694,7 @@ function dentall_core_block_unquoted_order_pay_action( $order ) {
 	}
 
 	wc_add_notice(
-		__( 'A positive shipping quote and complete billing and shipping details are required before payment.', 'dentall-core' ),
+		__( 'Confirmed shipping charges and complete billing and shipping details are required before payment.', 'dentall-core' ),
 		'error'
 	);
 

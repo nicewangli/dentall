@@ -308,7 +308,7 @@ function dentall_core_get_shipping_quote_block_message( $reason ) {
 		'expired'    => __( 'This quote has expired. Contact us for a new quote before payment.', 'dentall-core' ),
 		'changed'    => __( 'This quote changed after it was issued and can no longer be paid. Contact us for a new quote.', 'dentall-core' ),
 		'not_issued' => __( 'This payment link has not been activated. Contact us before payment.', 'dentall-core' ),
-		'shipping'   => __( 'This quote does not include a valid positive shipping charge. Contact us before payment.', 'dentall-core' ),
+		'shipping'   => __( 'The shipping charges on this quote are inconsistent. Contact us before payment.', 'dentall-core' ),
 		'details'    => __( 'This quote does not include complete billing and shipping details. Contact us before payment.', 'dentall-core' ),
 		'amount'     => __( 'This quote does not have a valid payable total. Contact us before payment.', 'dentall-core' ),
 		'stock'      => __( 'A quoted product is no longer available in the requested quantity. Contact us for a new quote.', 'dentall-core' ),
@@ -340,7 +340,7 @@ function dentall_core_cancel_shipping_quote( $order, $reason ) {
 		'expired'           => __( 'The 72-hour quote validity period ended. This order was cancelled; create and confirm a new order before sending another payment request.', 'dentall-core' ),
 		'changed'           => __( 'The issued quote changed after activation. This order was cancelled; create and confirm a new order before sending another payment request.', 'dentall-core' ),
 		'not_issued'        => __( 'Payment was attempted before this quote was activated. This order was cancelled; create and confirm a new order.', 'dentall-core' ),
-		'shipping'          => __( 'Payment was attempted without a valid positive Shipping line. This order was cancelled; create and confirm a new order.', 'dentall-core' ),
+		'shipping'          => __( 'Payment was attempted with invalid shipping charges. This order was cancelled; create and confirm a new order.', 'dentall-core' ),
 		'details'           => __( 'Payment was attempted without complete billing and shipping details. This order was cancelled; create and confirm a new order.', 'dentall-core' ),
 		'activation_failed' => __( 'This payment request could not be activated safely, so the order was cancelled. Investigate the order data and create a replacement quote.', 'dentall-core' ),
 		'deactivated'       => __( 'DentAll Core was deactivated, so this active payment quote was cancelled to prevent an unguarded payment. Create and confirm a new order after reactivation.', 'dentall-core' ),
@@ -461,6 +461,10 @@ function dentall_core_render_shipping_quote_payment_terms( $order ) {
 	echo '<section class="dentall-quote-terms" aria-labelledby="' . esc_attr( $heading_id ) . '">';
 	echo '<h2 id="' . esc_attr( $heading_id ) . '">' . esc_html__( 'Quote validity and charges', 'dentall-core' ) . '</h2>';
 	echo '<p><strong>' . esc_html__( 'Payment deadline:', 'dentall-core' ) . '</strong> <time datetime="' . esc_attr( $datetime ) . '">' . esc_html( $deadline ) . '</time></p>';
+	// 零额的原生运费行可能只显示配送方式，无配送行时则省略；在已确认报价中明确金额。
+	if ( 0.0 === (float) $order->get_shipping_total( 'edit' ) ) {
+		echo '<p><strong>' . esc_html__( 'Confirmed shipping:', 'dentall-core' ) . '</strong> ' . wp_kses_post( wc_price( 0, array( 'currency' => $order->get_currency() ) ) ) . '</p>';
+	}
 	echo '<p>' . esc_html( $terms ) . '</p>';
 	echo '<p>' . esc_html( $charges ) . '</p>';
 	echo '</section>';
@@ -604,7 +608,7 @@ function dentall_core_render_admin_shipping_quote_status( $order ) {
 	if ( dentall_core_shipping_quote_order_has_status( $order, array( 'processing', 'completed' ) ) ) {
 		echo esc_html__( 'Payment received. This quote is closed and the payment link can no longer be used.', 'dentall-core' );
 	} elseif ( ! $issued_at && dentall_core_shipping_quote_order_has_status( $order, array( 'pending', 'failed' ) ) && ! $order->get_meta( DENTALL_SHIPPING_QUOTE_CLOSED_AT_META, true, 'edit' ) ) {
-		echo esc_html__( 'Awaiting quote. Confirm product prices, Shipping, Tax, Fees and both addresses, then choose “Confirm quote and activate payment link” under Order actions. Saving alone does not activate payment.', 'dentall-core' );
+		echo esc_html__( 'Review product prices, shipping, tax, fees and both addresses. For free shipping, leave out the shipping line or set it to zero. Then choose “Confirm quote and activate payment link” under Order actions. Saving alone does not activate payment.', 'dentall-core' );
 	} elseif ( '' === $reason ) {
 		echo esc_html( sprintf( __( 'Payment deadline: %s', 'dentall-core' ), dentall_core_format_shipping_quote_expiry( $order->get_meta( DENTALL_SHIPPING_QUOTE_EXPIRES_AT_META, true, 'edit' ) ) ) );
 		echo '<br>' . esc_html__( 'Copy the Customer payment page link above for WhatsApp, or use Send order details to customer. Sending again does not extend the deadline.', 'dentall-core' );
