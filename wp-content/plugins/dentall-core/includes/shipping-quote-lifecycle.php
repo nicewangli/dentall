@@ -8,6 +8,7 @@ defined( 'ABSPATH' ) || exit;
 const DENTALL_SHIPPING_QUOTE_ISSUED_AT_META     = '_dentall_quote_issued_at';
 const DENTALL_SHIPPING_QUOTE_EXPIRES_AT_META    = '_dentall_quote_expires_at';
 const DENTALL_SHIPPING_QUOTE_SIGNATURE_META     = '_dentall_quote_signature';
+const DENTALL_QUOTE_INQUIRY_ITEM = '_dentall_inquiry_product_id';
 const DENTALL_SHIPPING_QUOTE_TOKEN_META         = '_dentall_quote_token';
 const DENTALL_SHIPPING_QUOTE_CLOSED_AT_META     = '_dentall_quote_closed_at';
 const DENTALL_SHIPPING_QUOTE_CLOSED_REASON_META = '_dentall_quote_closed_reason';
@@ -27,6 +28,26 @@ function dentall_core_shipping_quote_order_has_status( $order, $statuses ) {
 	return $order instanceof WC_Order
 		&& in_array( (string) $order->get_status( 'edit' ), (array) $statuses, true );
 }
+
+add_filter( 'woocommerce_hidden_order_itemmeta', function ( $keys ) {
+	$keys[] = DENTALL_QUOTE_INQUIRY_ITEM;
+	return $keys;
+} );
+
+/** 添加询价行时即记下商品 ID。目录随后改价也不能漏审原行，已有行元数据随报价签名。 */
+add_action( 'woocommerce_before_order_item_object_save', function ( $item ) {
+	if ( $item->get_id() || ! $item instanceof WC_Order_Item_Product || ! $item->get_order_id() ) {
+		return;
+	}
+	$product = $item->get_product();
+	if ( ! dentall_core_is_inquiry_product( $product ) ) {
+		return;
+	}
+	$order = $item->get_order();
+	if ( $order instanceof WC_Order && 'admin' === $order->get_created_via( 'edit' ) ) {
+		$item->update_meta_data( DENTALL_QUOTE_INQUIRY_ITEM, $product->get_id() );
+	}
+} );
 
 /**
  * 判断订单是否属于本项目的后台人工报价流程。
@@ -62,10 +83,28 @@ function dentall_core_shipping_quote_has_available_products( $order ) {
 	foreach ( $order->get_items( 'line_item' ) as $item ) {
 		$product = $item->get_product();
 		$parent = $product instanceof WC_Product && $product->is_type( 'variation' ) ? wc_get_product( $product->get_parent_id() ) : $product;
-		$quantity = $item->get_quantity();
+		$quantity = $item->get_quantity( 'edit' );
 		if ( ! $product instanceof WC_Product || ! $parent instanceof WC_Product
 			|| 'publish' !== $product->get_status() || 'publish' !== $parent->get_status() || '' !== $parent->get_post_password( 'edit' )
-			|| ! $product->is_purchasable() || $quantity <= 0 || ( ! $stock_reduced && ! $product->is_in_stock() ) ) {
+			|| $quantity <= 0 || ( ! $stock_reduced && ! $product->is_in_stock() ) ) {
+			return false;
+		}
+
+		// 只给签发时明确批准的询价行使用本单价格，副本不保存，也不放开前台加购。
+		$priced_product = $product;
+		$inquiry_id     = (int) $item->get_meta( DENTALL_QUOTE_INQUIRY_ITEM, true, 'edit' );
+		if ( $inquiry_id && ( 'admin' !== $order->get_created_via( 'edit' ) || $inquiry_id !== $product->get_id()
+			|| ! $product->is_type( 'simple' ) || ! $product->needs_shipping() ) ) {
+			return false;
+		}
+		if ( '' === $product->get_price( 'edit' ) ) {
+			if ( ! $inquiry_id || ! dentall_core_is_inquiry_product( $product ) ) {
+				return false;
+			}
+			$priced_product = clone $product;
+			$priced_product->set_price( $order->get_item_total( $item, false, false ) );
+		}
+		if ( ! $priced_product->is_purchasable() ) {
 			return false;
 		}
 		$stock_id = $product->get_stock_managed_by_id();
@@ -558,6 +597,21 @@ function dentall_core_activate_shipping_quote( $order ) {
 			WC_Admin_Meta_Boxes::add_error( __( 'This quote was already activated. Its saved deadline cannot be extended; use a new order if a replacement quote is needed.', 'dentall-core' ) );
 			return;
 		}
+
+		// 不能用运费或其他商品凑成正总额，每项询价都须有明确的成交金额。
+		if ( 'admin' === $order->get_created_via( 'edit' ) ) {
+			foreach ( $order->get_items( 'line_item' ) as $item ) {
+				if ( ! $item->get_meta( DENTALL_QUOTE_INQUIRY_ITEM, true, 'edit' ) && ! dentall_core_is_inquiry_product( $item->get_product() ) ) {
+					continue;
+				}
+				$total = $item->get_total( 'edit' );
+				if ( ! is_numeric( $total ) || ! is_finite( (float) $total ) || wc_format_decimal( $total, wc_get_price_decimals() ) <= 0 ) {
+					WC_Admin_Meta_Boxes::add_error( __( 'Enter a positive line total for each inquiry product before confirming the quote.', 'dentall-core' ) );
+					return;
+				}
+			}
+		}
+
 		$reason = dentall_core_get_shipping_quote_block_reason( $order );
 		if ( 'not_issued' !== $reason ) {
 			WC_Admin_Meta_Boxes::add_error( dentall_core_get_shipping_quote_block_message( $reason ) );

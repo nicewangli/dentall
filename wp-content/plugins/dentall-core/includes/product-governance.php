@@ -5,6 +5,100 @@
 
 defined( 'ABSPATH' ) || exit;
 
+/** 标准商品即使漏填价格也不转成询价。库存和订单数量另由报价流程校验。 */
+function dentall_core_is_inquiry_product( $product ) {
+	return $product instanceof WC_Product && $product->is_type( 'simple' ) && $product->needs_shipping()
+		&& 'publish' === $product->get_status() && '' === $product->get_post_password( 'edit' )
+		&& 'hidden' !== $product->get_catalog_visibility( 'edit' )
+		&& '' === $product->get_price( 'edit' ) && '' === $product->get_price()
+		&& '' === $product->get_regular_price( 'edit' ) && '' === $product->get_sale_price( 'edit' )
+		&& 'inquiry' === $product->get_meta( 'dentall_sales_mode', true, 'edit' );
+}
+
+/** 复用商品数据的常规面板，原有展示型商品不参与切换。 */
+function dentall_core_sales_mode_field() {
+	global $product_object;
+	$mode = $product_object->get_meta( 'dentall_sales_mode', true, 'edit' );
+	if ( 'display_only' === $mode ) {
+		return;
+	}
+	woocommerce_wp_select(
+		array(
+			'id'            => 'dentall_sales_mode',
+			'wrapper_class' => 'show_if_simple hide_if_virtual',
+			'label'         => __( '销售模式', 'dentall-core' ),
+			'value'         => $mode ?: 'standard',
+			'options'       => array(
+				'standard' => __( '标准销售', 'dentall-core' ),
+				'inquiry'  => __( '询价销售', 'dentall-core' ),
+			),
+			'description'   => __( '询价前请清空常规价和促销价，恢复标价须切回标准销售。', 'dentall-core' ),
+		),
+		$product_object
+	);
+}
+add_action( 'woocommerce_product_options_pricing', 'dentall_core_sales_mode_field' );
+
+/** WooCommerce 已在同一保存链校验商品 ID、权限和 nonce，随商品对象一起写入。 */
+function dentall_core_save_sales_mode( $product ) {
+	$current = $product->get_meta( 'dentall_sales_mode', true, 'edit' );
+	if ( 'display_only' === $current || ! current_user_can( 'edit_post', $product->get_id() ) ) {
+		return;
+	}
+	if ( ! $product->is_type( 'simple' ) || ! $product->needs_shipping() ) {
+		if ( 'inquiry' === $current ) {
+			$product->delete_meta_data( 'dentall_sales_mode' );
+		}
+		return;
+	}
+	$input = $_POST['dentall_sales_mode'] ?? null; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce 商品面板已验证 woocommerce_save_data。
+	$mode  = is_string( $input ) ? sanitize_key( wp_unslash( $input ) ) : '';
+	if ( ! in_array( $mode, array( 'standard', 'inquiry' ), true ) ) {
+		return;
+	}
+	if ( 'inquiry' === $mode ) {
+		if ( '' !== $product->get_regular_price( 'edit' ) || '' !== $product->get_sale_price( 'edit' ) ) {
+			dentall_core_reject_inquiry_price( $product );
+		} else {
+			$product->update_meta_data( 'dentall_sales_mode', 'inquiry' );
+		}
+	} elseif ( 'inquiry' === $current ) {
+		$product->delete_meta_data( 'dentall_sales_mode' );
+	}
+}
+add_action( 'woocommerce_admin_process_product_object', 'dentall_core_save_sales_mode' );
+
+add_action( 'woocommerce_product_duplicate_before_save', function ( $copy ) {
+	if ( 'inquiry' === $copy->get_meta( 'dentall_sales_mode', true, 'edit' ) ) {
+		$copy->delete_meta_data( 'dentall_sales_mode' );
+	}
+} );
+
+/** 还原本次修改前的整组标价和排期，避免清空一项后 Woo 连带清除另一项。 */
+function dentall_core_reject_inquiry_price( $product ) {
+	$original = $product->get_data();
+	foreach ( array( 'regular_price', 'sale_price', 'date_on_sale_from', 'date_on_sale_to', 'price' ) as $prop ) {
+		$product->{"set_$prop"}( $original[ $prop ] );
+	}
+	if ( is_admin() && class_exists( 'WC_Admin_Meta_Boxes' ) ) {
+		WC_Admin_Meta_Boxes::add_error( __( '询价与标价不能同时生效。销售模式和价格未变，请清空常规价和促销价后再选询价，或选择标准销售后保存价格。', 'dentall-core' ) );
+	}
+}
+
+/** 快速编辑、批量编辑不经过完整商品面板，不能让已有询价商品意外恢复公开销售。 */
+add_action( 'woocommerce_before_product_object_save', function ( $product ) {
+	if ( ! $product->is_type( 'simple' ) || 'inquiry' !== $product->get_meta( 'dentall_sales_mode', true, 'edit' ) ) {
+		return;
+	}
+	$changes = $product->get_changes();
+	foreach ( array( 'regular_price', 'sale_price', 'price' ) as $prop ) {
+		if ( isset( $changes[ $prop ] ) && '' !== $changes[ $prop ] ) {
+			dentall_core_reject_inquiry_price( $product );
+			break;
+		}
+	}
+} );
+
 /**
  * 内容试录员暂不维护商品标签，移除会误导其创建标签的自由输入框。
  *

@@ -96,6 +96,14 @@ function dentall_core_get_shipping_quote_settings( $settings, $section ) {
 			'custom_attributes' => array( 'min' => 0, 'step' => 1 ),
 		),
 		array(
+			'title'    => __( '单品询价表单 ID', 'dentall-core' ),
+			'desc'     => __( '填写已导入的 DentAll Product Inquiry 表单编号。通知使用上方报价邮箱，填 0 关闭单品询价入口。', 'dentall-core' ),
+			'id'       => 'dentall_inquiry_form_id',
+			'type'     => 'number',
+			'default'  => 0,
+			'custom_attributes' => array( 'min' => 0, 'step' => 1 ),
+		),
+		array(
 			'id'   => 'dentall_shipping_quote_options',
 			'type' => 'sectionend',
 		),
@@ -348,7 +356,7 @@ function dentall_core_order_contains_shipping_products( $order ) {
 	foreach ( $order->get_items( 'line_item' ) as $item ) {
 		$product = is_callable( array( $item, 'get_product' ) ) ? $item->get_product() : null;
 
-		if ( ! $product instanceof WC_Product || $product->needs_shipping() ) {
+		if ( ! $product instanceof WC_Product || $product->needs_shipping() || $item->get_meta( DENTALL_QUOTE_INQUIRY_ITEM, true, 'edit' ) ) {
 			return true;
 		}
 	}

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: DentAll Core
  * Description: DentAll 商城跨主题的最小业务能力。
- * Version: 0.14.0
+ * Version: 0.15.0
  * Requires at least: 7.0
  * Requires PHP: 8.2
  * Text Domain: dentall-core
@@ -34,5 +34,6 @@ if ( is_admin() ) {
 }
 require_once __DIR__ . '/includes/customer-account.php';
 require_once __DIR__ . '/includes/contact.php';
+require_once __DIR__ . '/includes/product-inquiry.php';
 
 register_deactivation_hook( DENTALL_CORE_PLUGIN_FILE, 'dentall_core_deactivate_shipping_quote_lifecycle' );

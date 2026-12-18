@@ -4,7 +4,7 @@ Theme URI: https://github.com/nicewangli/dentall
 Author: DentAll
 Description: DentAll商城的Storefront子主题。
 Template: storefront
-Version: 0.55.0
+Version: 0.56.0
 Requires at least: 6.0
 Requires PHP: 7.4
 License: GNU General Public License v3 or later
@@ -613,6 +613,14 @@ body.page .site-main > article.type-page:has(> .entry-content > .dentall-page-ba
 .site-main ul.products > li.product:not(.product-category) > :where(.button, .added_to_cart) {
 	width: 100%;
 	margin: 0;
+}
+
+.site-main ul.products .dentall-inquiry-price {
+	font-size: var(--dentall-font-size-sm);
+}
+
+.site-main ul.products .dentall-inquiry-link {
+	padding-inline: var(--dentall-space-8);
 }
 
 /* D29 C3只处理WooCommerce原生分类卡内部；分类数量与区域网格仍由D39决定。 */

@@ -13,4 +13,5 @@ require_once __DIR__ . '/inc/home-offer.php';
 require_once __DIR__ . '/inc/floating-contact.php';
 require_once __DIR__ . '/inc/homepage.php';
 require_once __DIR__ . '/inc/contact.php';
+require_once __DIR__ . '/inc/product-inquiry.php';
 require_once __DIR__ . '/inc/shipping-request.php';

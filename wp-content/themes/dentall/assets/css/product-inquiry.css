@@ -1,0 +1,76 @@
+.site-main > .type-page .entry-title {
+	text-align: center;
+}
+
+/* 窄屏把缩略图放在商品名旁，便于直接进入表单。 */
+.dentall-inquiry {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	align-items: start;
+	gap: var(--dentall-space-24);
+	max-width: 64rem;
+	margin-inline: auto;
+	overflow-wrap: anywhere;
+}
+
+.dentall-inquiry h2 {
+	margin: 0 0 var(--dentall-space-12);
+	font-size: var(--dentall-font-size-xl);
+}
+
+.dentall-inquiry__product {
+	display: grid;
+	grid-template-columns: min(28%, 7rem) minmax(0, 1fr);
+	align-items: center;
+	gap: var(--dentall-space-16);
+	padding: var(--dentall-space-16);
+	border: 1px solid var(--dentall-color-border-subtle);
+	border-radius: var(--dentall-radius-lg);
+	background: var(--dentall-color-surface-sky);
+}
+
+.dentall-inquiry__product img {
+	width: 100%;
+	aspect-ratio: 1;
+	object-fit: contain;
+	border-radius: var(--dentall-radius-md);
+	background: var(--dentall-color-surface);
+}
+
+.dentall-inquiry__product h2 {
+	font-size: var(--dentall-font-size-lg);
+}
+
+.dentall-inquiry__product p,
+.dentall-inquiry__privacy {
+	margin-bottom: var(--dentall-space-8);
+	color: var(--dentall-color-text-muted);
+	font-size: var(--dentall-font-size-sm);
+}
+
+.dentall-inquiry .fluentform input[name="inquiry_quantity"] {
+	max-width: 9rem;
+}
+
+.dentall-inquiry .fluentform .text-danger {
+	color: var(--dentall-color-error);
+	font-size: var(--dentall-font-size-sm);
+}
+
+.dentall-inquiry .fluentform :is(input, textarea, button):focus-visible {
+	outline: 2px solid var(--dentall-color-action);
+	outline-offset: 2px;
+}
+
+@media (min-width: 48rem) {
+	.dentall-inquiry {
+		grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+		gap: var(--dentall-space-40);
+	}
+
+	.dentall-inquiry__product {
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--dentall-space-24);
+		padding: var(--dentall-space-24);
+	}
+}
