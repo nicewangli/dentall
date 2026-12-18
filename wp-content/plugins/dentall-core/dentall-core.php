@@ -2,7 +2,7 @@
 /**
  * Plugin Name: DentAll Core
  * Description: DentAll 商城跨主题的最小业务能力。
- * Version: 0.15.0
+ * Version: 0.15.1
  * Requires at least: 7.0
  * Requires PHP: 8.2
  * Text Domain: dentall-core
@@ -31,6 +31,7 @@ require_once __DIR__ . '/includes/homepage-settings.php';
 require_once __DIR__ . '/includes/home-offer.php';
 if ( is_admin() ) {
 	require_once __DIR__ . '/includes/site-announcements.php';
+	require_once __DIR__ . '/includes/product-inquiry-admin.php';
 }
 require_once __DIR__ . '/includes/customer-account.php';
 require_once __DIR__ . '/includes/contact.php';
